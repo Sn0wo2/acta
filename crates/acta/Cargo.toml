@@ -23,7 +23,7 @@ wasm-console = ["dep:wasm-bindgen", "jiff/js"]
 
 [dependencies]
 thiserror = "2"
-jiff = "0.2"
+jiff = "1"
 owo-colors = "4.4.2"
 serde = { version = "1", features = ["derive"], optional = true }
 serde_json.workspace = true

@@ -103,7 +103,7 @@ fn build_dispatch(config: Config) -> crate::Result<TracingGuard> {
                     std::fs::create_dir_all(parent)?;
                 }
                 if !matches!(config.rotation, Rotation::None) && config.path.exists() {
-                    let timestamp = jiff::Zoned::now().strftime("%Y-%m-%d_%H-%M-%S%.3f");
+                    let timestamp = jiff::ZonedDateTime::now().strftime("%Y-%m-%d_%H-%M-%S%.3f");
                     match config.rotation {
                         Rotation::None => {}
                         Rotation::Rename => {

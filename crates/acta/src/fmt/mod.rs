@@ -442,8 +442,8 @@ where
         };
         #[cfg(not(feature = "nerd"))]
         let (clock_icon, level_icon, file_icon) = ("", "", "");
-        let timestamp =
-            jiff::fmt::strtime::format(&self.time_fmt, &jiff::Zoned::now()).unwrap_or_default();
+        let timestamp = jiff::fmt::strtime::format(&self.time_fmt, &jiff::ZonedDateTime::now())
+            .unwrap_or_default();
         if nerd && ansi {
             write!(
                 writer,
