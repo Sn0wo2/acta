@@ -13,8 +13,8 @@ crate-type = ["cdylib"]
 [dependencies]
 acta = { workspace = true, features = ["serde", "file", "compress", "async", "nerd"] }
 serde_json.workspace = true
-napi = { version = "3.16.3", default-features = false, features = ["napi8", "dyn-symbols", "serde-json"] }
-napi-derive = { version = "3.7.2", features = ["type-def"] }
+napi = { version = "2.16.17", default-features = false, features = ["napi8", "dyn-symbols", "serde-json"] }
+napi-derive = { version = "2.16.13", features = ["type-def"] }
 
 [build-dependencies]
 napi-build = "2.7.0"
