@@ -3,3 +3,6 @@ all-features = true
 
 [licenses]
 allow = ["Apache-2.0", "MIT", "MPL-2.0", "Unicode-3.0", "Unlicense", "Zlib", "0BSD", "ISC", "LGPL-3.0-or-later"]
+
+[advisories]
+ignore = [{ id = "RUSTSEC-2026-0543", reason = "chrono has no safe replacement drop-in yet; migration to jiff/time tracked separately" }]
