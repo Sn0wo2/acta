@@ -1,9 +1,6 @@
 #[cfg(feature = "serde")]
 use crate::config::LevelAlignment;
 use crate::config::{ColorDepth, Icons, LevelLabels, Style, Theme};
-use chrono::Local;
-use chrono::format::Item;
-use chrono::format::StrftimeItems;
 use compact_str::CompactString;
 use std::borrow::Cow;
 use std::fmt;
@@ -60,7 +57,7 @@ pub struct Formatter {
     #[cfg_attr(feature = "serde", serde(skip))]
     colors: [owo_colors::DynColors; 14],
     #[cfg_attr(feature = "serde", serde(skip))]
-    time_items: Vec<Item<'static>>,
+    time_fmt: String,
 }
 
 impl Default for Formatter {
@@ -83,7 +80,7 @@ impl Formatter {
             #[cfg(feature = "serde")]
             aligned_labels: None,
             colors: [owo_colors::DynColors::Ansi(owo_colors::AnsiColors::Default); 14],
-            time_items: StrftimeItems::new("%H:%M:%S").map(Item::to_owned).collect(),
+            time_fmt: "%H:%M:%S".to_owned(),
         };
         formatter.update_colors();
         formatter
@@ -116,9 +113,7 @@ impl Formatter {
     /// Timestamps use the local system timezone.
     #[must_use]
     pub fn with_time_format(mut self, fmt: impl AsRef<str>) -> Self {
-        self.time_items = StrftimeItems::new(fmt.as_ref())
-            .map(Item::to_owned)
-            .collect();
+        self.time_fmt = fmt.as_ref().to_owned();
         #[cfg(feature = "serde")]
         {
             self.time_format = Some(fmt.as_ref().to_owned());
@@ -447,8 +442,8 @@ where
         };
         #[cfg(not(feature = "nerd"))]
         let (clock_icon, level_icon, file_icon) = ("", "", "");
-        let now = Local::now();
-        let timestamp = now.format_with_items(self.time_items.iter());
+        let timestamp =
+            jiff::fmt::strtime::format(&self.time_fmt, &jiff::Zoned::now()).unwrap_or_default();
         if nerd && ansi {
             write!(
                 writer,

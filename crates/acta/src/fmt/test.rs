@@ -84,9 +84,7 @@ fn event_visitor_order_preserved_message_extracted() {
 #[test]
 fn time_format_default_renders_time() {
     let fmt = Formatter::new();
-    let rendered = Local::now()
-        .format_with_items(fmt.time_items.iter())
-        .to_string();
+    let rendered = jiff::fmt::strtime::format(&fmt.time_fmt, &jiff::Zoned::now()).unwrap();
 
     assert!(!rendered.is_empty(), "expected non-empty time output");
     assert!(
@@ -98,20 +96,8 @@ fn time_format_default_renders_time() {
 #[test]
 fn time_format_custom_renders_date() {
     let fmt = Formatter::new().with_time_format("%Y-%m-%d");
-    let rendered = Local::now()
-        .format_with_items(fmt.time_items.iter())
-        .to_string();
+    let rendered = jiff::fmt::strtime::format(&fmt.time_fmt, &jiff::Zoned::now()).unwrap();
 
     assert_eq!(rendered.len(), 10);
     assert_eq!(rendered.matches('-').count(), 2);
-}
-
-#[test]
-fn time_format_invalid_specifier_yields_error_item() {
-    let fmt = Formatter::new().with_time_format("%Q");
-    assert!(
-        fmt.time_items
-            .iter()
-            .any(|item| matches!(item, Item::Error))
-    );
 }

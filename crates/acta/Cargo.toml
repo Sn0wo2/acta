@@ -19,11 +19,11 @@ file = ["dep:tracing-appender"]
 compress = ["file", "dep:flate2"]
 serde = ["dep:serde"]
 nerd = ["dep:nerd-font-symbols"]
-wasm-console = ["dep:wasm-bindgen", "chrono/wasmbind"]
+wasm-console = ["dep:wasm-bindgen", "jiff/js"]
 
 [dependencies]
 thiserror = "2"
-chrono = { version = "0.4", default-features = false, features = ["clock"] }
+jiff = "0.2"
 owo-colors = "4.4.2"
 serde = { version = "1", features = ["derive"], optional = true }
 serde_json.workspace = true
