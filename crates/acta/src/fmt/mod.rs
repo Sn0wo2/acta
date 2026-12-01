@@ -113,7 +113,7 @@ impl Formatter {
     /// Timestamps use the local system timezone.
     #[must_use]
     pub fn with_time_format(mut self, fmt: impl AsRef<str>) -> Self {
-        self.time_fmt = fmt.as_ref().to_owned();
+        fmt.as_ref().clone_into(&mut self.time_fmt);
         #[cfg(feature = "serde")]
         {
             self.time_format = Some(fmt.as_ref().to_owned());

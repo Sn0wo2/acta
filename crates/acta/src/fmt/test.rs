@@ -84,7 +84,7 @@ fn event_visitor_order_preserved_message_extracted() {
 #[test]
 fn time_format_default_renders_time() {
     let fmt = Formatter::new();
-    let rendered = jiff::fmt::strtime::format(&fmt.time_fmt, &jiff::Zoned::now()).unwrap();
+    let rendered = jiff::fmt::strtime::format(&fmt.time_fmt, &jiff::Zoned::now()).expect("valid time format");
 
     assert!(!rendered.is_empty(), "expected non-empty time output");
     assert!(
@@ -96,7 +96,7 @@ fn time_format_default_renders_time() {
 #[test]
 fn time_format_custom_renders_date() {
     let fmt = Formatter::new().with_time_format("%Y-%m-%d");
-    let rendered = jiff::fmt::strtime::format(&fmt.time_fmt, &jiff::Zoned::now()).unwrap();
+    let rendered = jiff::fmt::strtime::format(&fmt.time_fmt, &jiff::Zoned::now()).expect("valid time format");
 
     assert_eq!(rendered.len(), 10);
     assert_eq!(rendered.matches('-').count(), 2);
