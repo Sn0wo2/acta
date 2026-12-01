@@ -243,8 +243,9 @@ logger.close();
 
 The file and async writers features are not supported on wasm32:
 
-- The [`acta-wasm`](https://docs.rs/acta-wasm) crate exposes the ABI Logger to
-  JavaScript through wasm-bindgen:
+- [`acta-ffi`](https://docs.rs/acta-ffi) built for `wasm32-unknown-unknown`
+  (released as `acta_wasm.wasm`) exposes the ABI Logger to JavaScript through
+  wasm-bindgen:
 
   ```js
   import { Logger } from "./pkg/acta_wasm.js";
@@ -270,11 +271,9 @@ The file and async writers features are not supported on wasm32:
 
 | Crate | Purpose |
 | ----- | ------- |
-| [`acta`](https://docs.rs/acta) | Core Rust library |
-| [`acta-abi`](https://docs.rs/acta-abi) | Shared implementation behind all bindings; C ABI v2 |
-| [`acta-ffi`](https://docs.rs/acta-ffi) | C foreign function interface (`staticlib` + `cdylib`) |
+| [`acta`](https://docs.rs/acta) | Core Rust library; `acta::abi` (feature `serde`) backs all bindings |
+| [`acta-ffi`](https://docs.rs/acta-ffi) | C ABI v2 (`staticlib` + `cdylib`); WebAssembly bindings (wasm-bindgen) on wasm32 |
 | [`acta-napi`](https://docs.rs/acta-napi) | Node.js and Bun N-API bindings (npm: `acta-napi`) |
-| [`acta-wasm`](https://docs.rs/acta-wasm) | WebAssembly bindings (wasm-bindgen) |
 | [`acta-build`](https://docs.rs/acta-build) | Build-time helper for path-column widths |
 | `acta-debug` | Demo binary exercising the full API |
 
@@ -282,18 +281,17 @@ The file and async writers features are not supported on wasm32:
 
 `file` is enabled by default.
 
-| Feature        | Enables                                           |
-| -------------- | ------------------------------------------------- |
-| `file`         | File writers                                      |
-| `compress`     | Gzip rotation; includes `file`                    |
-| `serde`        | Config and event serialization                    |
-| `nerd`         | `Icons::NERD`                                     |
-| `custom-async` | Tokio console writers; requires an active runtime |
-| `native-async` | Non-blocking console writers; includes `file`     |
-| `async`        | Both async backends                               |
-| `wasm-console` | JavaScript console output on wasm32               |
+| Feature        | Enables                                                |
+| -------------- | ------------------------------------------------------ |
+| `file`         | File writers                                           |
+| `compress`     | Gzip rotation; includes `file`                         |
+| `serde`        | Config and event serialization; `acta::abi` module     |
+| `nerd`         | `Icons::NERD`                                          |
+| `custom-async` | Bounded non-blocking console writers; includes `file`  |
+| `native-async` | Non-blocking console writers; includes `file`          |
+| `async`        | Both async backends                                    |
+| `wasm-console` | JavaScript console output on wasm32                    |
 
 Async targets use `WriterTarget::AsyncStdout` or `AsyncStderr` with
 `AsyncMode::Custom { buffer_size: 4096 }` or `AsyncMode::Native`.
-Tokio console writers drain on `guard.flush()`; native and file writers flush
-when the guard is dropped.
+Async and file writers flush when the guard is dropped.
