@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "acta"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "ansi_colours",
  "anstyle-lossy",
@@ -29,14 +29,14 @@ dependencies = [
 
 [[package]]
 name = "acta-build"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "walkdir",
 ]
 
 [[package]]
 name = "acta-debug"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "acta",
  "tracing",
@@ -45,7 +45,7 @@ dependencies = [
 
 [[package]]
 name = "acta-ffi"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "acta",
  "cbindgen",
@@ -54,7 +54,7 @@ dependencies = [
 
 [[package]]
 name = "acta-napi"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "acta",
  "napi",
