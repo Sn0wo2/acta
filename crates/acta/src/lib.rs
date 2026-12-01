@@ -1,22 +1,23 @@
-#![warn(missing_debug_implementations)]
-#![warn(unreachable_pub)]
-#![deny(unused_must_use)]
-#![allow(clippy::pub_use)]
+#![forbid(unsafe_code)]
 
+#[cfg(feature = "serde")]
+pub mod abi;
 mod builder;
 mod config;
 mod event;
 mod fmt;
 mod span;
-pub(crate) mod writer;
+mod writer;
 
-#[cfg(acta_wasm_blocking)]
+#[cfg(all(target_arch = "wasm32", feature = "file"))]
 compile_error!(
     "acta: the `file`, `compress`, `custom-async` and `native-async` features are not \
      supported on wasm32; build with `default-features = false` and enable `wasm-console`"
 );
 
 pub use builder::{Logger, TracingGuard, init};
+#[cfg(any(feature = "custom-async", feature = "native-async"))]
+pub use config::AsyncMode;
 #[cfg(feature = "file")]
 pub use config::FileConfig;
 pub use config::{
@@ -26,9 +27,6 @@ pub use config::{
 pub use event::Event;
 pub use fmt::Formatter;
 pub use writer::buffered::{BufferedWriteGuard, BufferedWriter};
-
-#[cfg(acta_async)]
-pub use config::AsyncMode;
 
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
@@ -42,8 +40,6 @@ pub enum ActaError {
     SetGlobalDefault(#[from] tracing::subscriber::SetGlobalDefaultError),
     #[error(transparent)]
     LogTracer(#[from] tracing_log::log_tracer::SetLoggerError),
-    #[error("custom-async writers require an active tokio runtime")]
-    RuntimeUnavailable,
     #[error("event metadata schema limit reached (maximum 4096 schemas)")]
     EventSchemaLimit,
     #[error("event metadata schemas exceed the 4 MiB registry budget")]

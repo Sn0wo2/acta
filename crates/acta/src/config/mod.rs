@@ -203,124 +203,76 @@ pub struct Theme {
 }
 
 impl Theme {
-    #[rustfmt::skip]
+    const fn preset(
+        accent: u32,
+        secondary: u32,
+        text: u32,
+        error: u32,
+        warn: u32,
+        trace: u32,
+    ) -> Self {
+        const fn rgb(hex: u32) -> Rgb {
+            let [_, r, g, b] = hex.to_be_bytes();
+            (r, g, b)
+        }
+        Self {
+            accent: rgb(accent),
+            secondary: rgb(secondary),
+            text: rgb(text),
+            error: rgb(error),
+            warn: rgb(warn),
+            info: rgb(accent),
+            debug: rgb(secondary),
+            trace: rgb(trace),
+        }
+    }
+
     pub const fn acta() -> Self {
-        const LIGHT_BLUE:  Rgb = (91, 206, 250);  // #5BCEFA
-        const PINK:        Rgb = (245, 169, 184); // #F5A9B8
-        const WHITE:       Rgb = (255, 255, 255); // #FFFFFF
-        const BRIGHT_RED:  Rgb = (255, 85, 85);   // #FF5555
-        const GOLD:        Rgb = (255, 200, 60);  // #FFC83C
-        const OFF_WHITE:   Rgb = (240, 240, 240); // #F0F0F0
-        Self {
-            accent: LIGHT_BLUE, secondary: PINK, text: WHITE,
-            error: BRIGHT_RED, warn: GOLD, info: LIGHT_BLUE,
-            debug: PINK, trace: OFF_WHITE,
-        }
+        Self::preset(
+            0x5B_CE_FA, 0xF5_A9_B8, 0xFF_FF_FF, 0xFF_55_55, 0xFF_C8_3C, 0xF0_F0_F0,
+        )
     }
 
-    #[rustfmt::skip]
     pub const fn monokai() -> Self {
-        const CYAN:       Rgb = (102, 217, 239); // #66D9EF
-        const PINK:       Rgb = (249, 38, 114);  // #F92672
-        const WHITE:      Rgb = (248, 248, 242); // #F8F8F2
-        const BRIGHT_RED: Rgb = (255, 85, 85);   // #FF5555
-        const GOLD:       Rgb = (255, 200, 60);  // #FFC83C
-        const GRAY:       Rgb = (180, 180, 180); // #B4B4B4
-        Self {
-            accent: CYAN, secondary: PINK, text: WHITE,
-            error: BRIGHT_RED, warn: GOLD, info: CYAN,
-            debug: PINK, trace: GRAY,
-        }
+        Self::preset(
+            0x66_D9_EF, 0xF9_26_72, 0xF8_F8_F2, 0xFF_55_55, 0xFF_C8_3C, 0xB4_B4_B4,
+        )
     }
 
-    #[rustfmt::skip]
     pub const fn dracula() -> Self {
-        const CYAN:       Rgb = (139, 233, 253); // #8BE9FD
-        const PINK:       Rgb = (255, 121, 198); // #FF79C6
-        const WHITE:      Rgb = (248, 248, 242); // #F8F8F2
-        const BRIGHT_RED: Rgb = (255, 85, 85);   // #FF5555
-        const GOLD:       Rgb = (255, 200, 60);  // #FFC83C
-        const GRAY:       Rgb = (180, 180, 180); // #B4B4B4
-        Self {
-            accent: CYAN, secondary: PINK, text: WHITE,
-            error: BRIGHT_RED, warn: GOLD, info: CYAN,
-            debug: PINK, trace: GRAY,
-        }
+        Self::preset(
+            0x8B_E9_FD, 0xFF_79_C6, 0xF8_F8_F2, 0xFF_55_55, 0xFF_C8_3C, 0xB4_B4_B4,
+        )
     }
 
-    #[rustfmt::skip]
     pub const fn nord() -> Self {
-        const BLUE:   Rgb = (136, 192, 208); // #88C0D0
-        const GREEN:  Rgb = (163, 190, 140); // #A3BE8C
-        const WHITE:  Rgb = (216, 222, 233); // #D8DEE9
-        const RED:    Rgb = (191, 97, 106);  // #BF616A
-        const YELLOW: Rgb = (235, 203, 139); // #EBCB8B
-        const GRAY:   Rgb = (180, 180, 180); // #B4B4B4
-        Self {
-            accent: BLUE, secondary: GREEN, text: WHITE,
-            error: RED, warn: YELLOW, info: BLUE,
-            debug: GREEN, trace: GRAY,
-        }
+        Self::preset(
+            0x88_C0_D0, 0xA3_BE_8C, 0xD8_DE_E9, 0xBF_61_6A, 0xEB_CB_8B, 0xB4_B4_B4,
+        )
     }
 
-    #[rustfmt::skip]
     pub const fn catppuccin_mocha() -> Self {
-        const BLUE:   Rgb = (137, 180, 250); // #89B4FA
-        const MAUVE:  Rgb = (203, 166, 247); // #CBA6F7
-        const TEXT:   Rgb = (205, 214, 244); // #CDD6F4
-        const RED:    Rgb = (243, 139, 168); // #F38BA8
-        const YELLOW: Rgb = (249, 226, 175); // #F9E2AF
-        const GRAY:   Rgb = (180, 180, 180); // #B4B4B4
-        Self {
-            accent: BLUE, secondary: MAUVE, text: TEXT,
-            error: RED, warn: YELLOW, info: BLUE,
-            debug: MAUVE, trace: GRAY,
-        }
+        Self::preset(
+            0x89_B4_FA, 0xCB_A6_F7, 0xCD_D6_F4, 0xF3_8B_A8, 0xF9_E2_AF, 0xB4_B4_B4,
+        )
     }
 
-    #[rustfmt::skip]
     pub const fn gruvbox() -> Self {
-        const AQUA:   Rgb = (131, 165, 152); // #83A598
-        const ORANGE: Rgb = (254, 128, 25);  // #FE8019
-        const LIGHT:  Rgb = (235, 219, 178); // #EBDBB2
-        const RED:    Rgb = (251, 73, 52);   // #FB4934
-        const YELLOW: Rgb = (250, 189, 47);  // #FABD2F
-        const GRAY:   Rgb = (180, 180, 180); // #B4B4B4
-        Self {
-            accent: AQUA, secondary: ORANGE, text: LIGHT,
-            error: RED, warn: YELLOW, info: AQUA,
-            debug: ORANGE, trace: GRAY,
-        }
+        Self::preset(
+            0x83_A5_98, 0xFE_80_19, 0xEB_DB_B2, 0xFB_49_34, 0xFA_BD_2F, 0xB4_B4_B4,
+        )
     }
 
-    #[rustfmt::skip]
     pub const fn one_dark() -> Self {
-        const BLUE:   Rgb = (97, 175, 239);  // #61AFEF
-        const PURPLE: Rgb = (198, 120, 221); // #C678DD
-        const WHITE:  Rgb = (171, 178, 191); // #ABB2BF
-        const RED:    Rgb = (224, 108, 117); // #E06C75
-        const YELLOW: Rgb = (229, 192, 123); // #E5C07B
-        const GRAY:   Rgb = (180, 180, 180); // #B4B4B4
-        Self {
-            accent: BLUE, secondary: PURPLE, text: WHITE,
-            error: RED, warn: YELLOW, info: BLUE,
-            debug: PURPLE, trace: GRAY,
-        }
+        Self::preset(
+            0x61_AF_EF, 0xC6_78_DD, 0xAB_B2_BF, 0xE0_6C_75, 0xE5_C0_7B, 0xB4_B4_B4,
+        )
     }
 
-    #[rustfmt::skip]
     pub const fn tokyo_night() -> Self {
-        const BLUE:   Rgb = (122, 162, 247); // #7AA2F7
-        const PURPLE: Rgb = (187, 154, 247); // #BB9AF7
-        const WHITE:  Rgb = (192, 202, 245); // #C0CAF5
-        const RED:    Rgb = (247, 118, 142); // #F7768E
-        const YELLOW: Rgb = (224, 175, 104); // #E0AF68
-        const GRAY:   Rgb = (180, 180, 180); // #B4B4B4
-        Self {
-            accent: BLUE, secondary: PURPLE, text: WHITE,
-            error: RED, warn: YELLOW, info: BLUE,
-            debug: PURPLE, trace: GRAY,
-        }
+        Self::preset(
+            0x7A_A2_F7, 0xBB_9A_F7, 0xC0_CA_F5, 0xF7_76_8E, 0xE0_AF_68, 0xB4_B4_B4,
+        )
     }
 }
 
@@ -495,9 +447,9 @@ pub enum WriterTarget {
     Custom(Arc<BoxMakeWriter>),
     #[cfg(feature = "file")]
     File(FileConfig),
-    #[cfg(acta_async)]
+    #[cfg(any(feature = "custom-async", feature = "native-async"))]
     AsyncStdout(AsyncMode),
-    #[cfg(acta_async)]
+    #[cfg(any(feature = "custom-async", feature = "native-async"))]
     AsyncStderr(AsyncMode),
 }
 
@@ -513,7 +465,7 @@ const fn default_async_buffer_size() -> usize {
     4096
 }
 
-#[cfg(acta_async)]
+#[cfg(any(feature = "custom-async", feature = "native-async"))]
 #[cfg_attr(
     feature = "serde",
     derive(serde::Serialize, serde::Deserialize),
@@ -585,7 +537,6 @@ impl Writer {
     }
 
     #[must_use]
-    #[allow(clippy::missing_const_for_fn)]
     pub fn with_target(mut self, target: WriterTarget) -> Self {
         self.target = target;
         self
@@ -668,15 +619,8 @@ impl Config {
     ) -> Result<Self, serde_json::Error> {
         let json: serde_json::Value = serde_json::from_str(json)?;
         let has_writers = json.get("writers").is_some();
-        let config: Self = serde_json::from_value(json)?;
-        let config = if has_writers {
-            config
-        } else {
-            config.map_writers(|writer| writer.with_target(WriterTarget::Buffered))
-        };
-
-        Ok(config.map_writers(|writer| {
-            if matches!(&writer.target, WriterTarget::Buffered) {
+        Ok(serde_json::from_value::<Self>(json)?.map_writers(|writer| {
+            if !has_writers || matches!(writer.target, WriterTarget::Buffered) {
                 writer.with_target(WriterTarget::custom(output.clone()))
             } else {
                 writer

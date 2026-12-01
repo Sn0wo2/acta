@@ -1,21 +1,23 @@
 [package]
 name = "acta-napi"
-version.workspace = true
-rust-version.workspace = true
-edition = "2024"
 description = "Node.js N-API bindings for acta"
-repository = "https://github.com/Sn0wo2/acta"
-license = "Apache-2.0"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
 acta = { workspace = true, features = ["serde", "file", "compress", "async", "nerd"] }
-acta-abi = { workspace = true }
-serde_json = "1"
+serde_json.workspace = true
 napi = { version = "2.16.17", default-features = false, features = ["napi8", "dyn-symbols", "serde-json"] }
 napi-derive = { version = "2.16.13", features = ["type-def"] }
 
 [build-dependencies]
-napi-build = "2.6.0"
+napi-build = "2.7.0"
+
+[lints]
+workspace = true

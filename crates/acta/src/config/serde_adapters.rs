@@ -31,9 +31,13 @@ pub(crate) mod levels {
     pub(crate) fn deserialize<'de, D: Deserializer<'de>>(
         deserializer: D,
     ) -> Result<Vec<Level>, D::Error> {
-        Vec::<String>::deserialize(deserializer)?
+        parse(Vec::deserialize(deserializer)?)
+    }
+
+    pub(super) fn parse<E: serde::de::Error>(levels: Vec<String>) -> Result<Vec<Level>, E> {
+        levels
             .iter()
-            .map(|s| s.trim().parse::<Level>().map_err(serde::de::Error::custom))
+            .map(|level| level.trim().parse().map_err(E::custom))
             .collect()
     }
 }
@@ -61,18 +65,8 @@ pub(crate) mod optional_levels {
     pub(crate) fn deserialize<'de, D: Deserializer<'de>>(
         deserializer: D,
     ) -> Result<Option<Vec<Level>>, D::Error> {
-        Option::<Vec<String>>::deserialize(deserializer)?
-            .map(|levels| {
-                levels
-                    .iter()
-                    .map(|level| {
-                        level
-                            .trim()
-                            .parse::<Level>()
-                            .map_err(serde::de::Error::custom)
-                    })
-                    .collect()
-            })
+        Option::deserialize(deserializer)?
+            .map(super::levels::parse)
             .transpose()
     }
 }

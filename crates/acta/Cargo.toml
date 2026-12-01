@@ -1,0 +1,52 @@
+[package]
+name = "acta"
+description = "Make Tracing Great Again."
+readme = "../../README.md"
+keywords = ["tracing", "logging", "formatting", "colors", "theme"]
+categories = ["development-tools::debugging", "development-tools::profiling"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["file"]
+async = ["custom-async", "native-async"]
+custom-async = ["file"]
+native-async = ["file"]
+file = ["dep:tracing-appender"]
+compress = ["file", "dep:flate2"]
+serde = ["dep:serde"]
+nerd = ["dep:nerd-font-symbols"]
+wasm-console = ["dep:wasm-bindgen", "chrono/wasmbind"]
+
+[dependencies]
+thiserror = "2"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+owo-colors = "4.4.2"
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json.workspace = true
+tracing.workspace = true
+tracing-log = "0.2"
+smallvec = "1"
+tracing-subscriber.workspace = true
+ansi_colours = "1.2"
+anstyle-lossy = "1.1"
+compact_str = "0.10"
+unicode-width = "0.2"
+nerd-font-symbols = { version = "0.3.0", optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+supports-color = "3"
+flate2 = { version = "1.1.11", default-features = false, features = [
+    "miniz_oxide",
+], optional = true }
+tracing-appender = { version = "0.2", optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+anstyle-parse = "1"
+wasm-bindgen = { workspace = true, optional = true }
+
+[lints]
+workspace = true

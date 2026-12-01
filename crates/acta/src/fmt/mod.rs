@@ -5,6 +5,7 @@ use chrono::Local;
 use chrono::format::Item;
 use chrono::format::StrftimeItems;
 use compact_str::CompactString;
+use std::borrow::Cow;
 use std::fmt;
 use std::fmt::Write as _;
 use std::sync::Arc;
@@ -36,22 +37,30 @@ impl FormatEvent<Registry, DefaultFields> for CustomFormatter {
     }
 }
 
-const DEFAULT_PATH_WIDTH: usize = include!(concat!(env!("OUT_DIR"), "/path_width"));
+const DEFAULT_PATH_WIDTH: usize = 28;
 
 #[derive(Debug, Clone)]
 #[non_exhaustive]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(from = "FormatterFields")
+)]
 pub struct Formatter {
-    style: Style,
-    #[cfg(feature = "serde")]
-    serde_style: Option<SerdeStyle>,
-    color_depth: ColorDepth,
-    colors: [owo_colors::DynColors; 14],
-    time_items: Vec<Item<'static>>,
     #[cfg(feature = "serde")]
     time_format: Option<String>,
     path_width: usize,
     show_path: bool,
     show_spans: bool,
+    color_depth: ColorDepth,
+    style: StyleConfig,
+    #[cfg(feature = "serde")]
+    #[serde(skip)]
+    aligned_labels: Option<LabelConfig>,
+    #[cfg_attr(feature = "serde", serde(skip))]
+    colors: [owo_colors::DynColors; 14],
+    #[cfg_attr(feature = "serde", serde(skip))]
+    time_items: Vec<Item<'static>>,
 }
 
 impl Default for Formatter {
@@ -64,17 +73,17 @@ impl Formatter {
     #[must_use]
     pub fn new() -> Self {
         let mut formatter = Self {
-            style: Style::default(),
-            #[cfg(feature = "serde")]
-            serde_style: None,
-            color_depth: ColorDepth::TrueColor,
-            colors: [owo_colors::DynColors::Ansi(owo_colors::AnsiColors::Default); 14],
-            time_items: StrftimeItems::new("%H:%M:%S").map(Item::to_owned).collect(),
             #[cfg(feature = "serde")]
             time_format: None,
             path_width: DEFAULT_PATH_WIDTH,
             show_path: true,
             show_spans: true,
+            color_depth: ColorDepth::TrueColor,
+            style: StyleConfig::default(),
+            #[cfg(feature = "serde")]
+            aligned_labels: None,
+            colors: [owo_colors::DynColors::Ansi(owo_colors::AnsiColors::Default); 14],
+            time_items: StrftimeItems::new("%H:%M:%S").map(Item::to_owned).collect(),
         };
         formatter.update_colors();
         formatter
@@ -82,10 +91,10 @@ impl Formatter {
 
     #[must_use]
     pub fn with_style(mut self, style: Style) -> Self {
-        self.style = style;
+        self.style = style.into();
         #[cfg(feature = "serde")]
         {
-            self.serde_style = None;
+            self.aligned_labels = None;
         }
         self.update_colors();
         self
@@ -189,301 +198,168 @@ impl Formatter {
     }
 }
 
-#[derive(Clone, Copy)]
-struct IconView<'a> {
-    name: &'a str,
-    bracket_open: &'a str,
-    bracket_close: &'a str,
-    time_bracket_open: &'a str,
-    time_bracket_close: &'a str,
-    separator: &'a str,
-    arrow: &'a str,
-    span_join: &'a str,
-}
-
-impl<'a> From<&'a Icons> for IconView<'a> {
-    fn from(icons: &'a Icons) -> Self {
-        Self {
-            name: icons.name,
-            bracket_open: icons.bracket_open,
-            bracket_close: icons.bracket_close,
-            time_bracket_open: icons.time_bracket_open,
-            time_bracket_close: icons.time_bracket_close,
-            separator: icons.separator,
-            arrow: icons.arrow,
-            span_join: icons.span_join,
-        }
-    }
-}
-
-#[derive(Clone, Copy)]
-struct LabelView<'a> {
-    error: &'a str,
-    warn: &'a str,
-    info: &'a str,
-    debug: &'a str,
-    trace: &'a str,
-}
-
-impl<'a> From<&'a LevelLabels> for LabelView<'a> {
-    fn from(labels: &'a LevelLabels) -> Self {
-        Self {
-            error: labels.error,
-            warn: labels.warn,
-            info: labels.info,
-            debug: labels.debug,
-            trace: labels.trace,
-        }
-    }
-}
-
-#[cfg(feature = "serde")]
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-#[serde(default)]
-struct SerdeStyle {
+#[derive(Clone, Debug)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(default)
+)]
+struct StyleConfig {
     theme: Theme,
-    icons: SerdeIcons,
-    labels: SerdeLabels,
+    icons: IconConfig,
+    labels: LabelConfig,
 }
 
-#[cfg(feature = "serde")]
-impl Default for SerdeStyle {
+impl Default for StyleConfig {
     fn default() -> Self {
-        let style = Style::default();
+        Style::default().into()
+    }
+}
+
+impl From<Style> for StyleConfig {
+    fn from(style: Style) -> Self {
         Self {
             theme: style.theme,
-            icons: SerdeIcons::from(&style.icons),
-            labels: SerdeLabels::from(&style.labels),
+            icons: style.icons.into(),
+            labels: style.labels.into(),
         }
     }
 }
 
-#[cfg(feature = "serde")]
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-#[serde(default)]
-struct SerdeIcons {
-    name: String,
-    bracket_open: String,
-    bracket_close: String,
-    time_bracket_open: String,
-    time_bracket_close: String,
-    separator: String,
-    arrow: String,
-    span_join: String,
+#[derive(Clone, Debug)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(default)
+)]
+struct IconConfig {
+    name: Cow<'static, str>,
+    bracket_open: Cow<'static, str>,
+    bracket_close: Cow<'static, str>,
+    time_bracket_open: Cow<'static, str>,
+    time_bracket_close: Cow<'static, str>,
+    separator: Cow<'static, str>,
+    arrow: Cow<'static, str>,
+    span_join: Cow<'static, str>,
 }
 
-#[cfg(feature = "serde")]
-impl Default for SerdeIcons {
+impl Default for IconConfig {
     fn default() -> Self {
-        Self::from(&Icons::default())
+        Icons::default().into()
     }
 }
 
-#[cfg(feature = "serde")]
-impl<'a> From<&'a Icons> for SerdeIcons {
-    fn from(icons: &'a Icons) -> Self {
+impl From<Icons> for IconConfig {
+    fn from(icons: Icons) -> Self {
         Self {
-            name: icons.name.to_owned(),
-            bracket_open: icons.bracket_open.to_owned(),
-            bracket_close: icons.bracket_close.to_owned(),
-            time_bracket_open: icons.time_bracket_open.to_owned(),
-            time_bracket_close: icons.time_bracket_close.to_owned(),
-            separator: icons.separator.to_owned(),
-            arrow: icons.arrow.to_owned(),
-            span_join: icons.span_join.to_owned(),
+            name: icons.name.into(),
+            bracket_open: icons.bracket_open.into(),
+            bracket_close: icons.bracket_close.into(),
+            time_bracket_open: icons.time_bracket_open.into(),
+            time_bracket_close: icons.time_bracket_close.into(),
+            separator: icons.separator.into(),
+            arrow: icons.arrow.into(),
+            span_join: icons.span_join.into(),
         }
     }
 }
 
-#[cfg(feature = "serde")]
-impl<'a> From<&'a SerdeIcons> for IconView<'a> {
-    fn from(icons: &'a SerdeIcons) -> Self {
-        Self {
-            name: &icons.name,
-            bracket_open: &icons.bracket_open,
-            bracket_close: &icons.bracket_close,
-            time_bracket_open: &icons.time_bracket_open,
-            time_bracket_close: &icons.time_bracket_close,
-            separator: &icons.separator,
-            arrow: &icons.arrow,
-            span_join: &icons.span_join,
-        }
-    }
-}
-
-#[cfg(feature = "serde")]
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-#[serde(default)]
-struct SerdeLabels {
-    error: String,
-    warn: String,
-    info: String,
-    debug: String,
-    trace: String,
+#[derive(Clone, Debug)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(default)
+)]
+struct LabelConfig {
+    error: Cow<'static, str>,
+    warn: Cow<'static, str>,
+    info: Cow<'static, str>,
+    debug: Cow<'static, str>,
+    trace: Cow<'static, str>,
+    #[cfg(feature = "serde")]
     #[serde(skip_serializing_if = "Option::is_none")]
     alignment: Option<LevelAlignment>,
-    #[serde(skip)]
-    aligned: Option<AlignedLabels>,
 }
 
-#[cfg(feature = "serde")]
-impl Default for SerdeLabels {
+impl Default for LabelConfig {
     fn default() -> Self {
-        Self::from(&LevelLabels::LONG)
+        LevelLabels::LONG.into()
     }
 }
 
-#[cfg(feature = "serde")]
-impl<'a> From<&'a LevelLabels> for SerdeLabels {
-    fn from(labels: &'a LevelLabels) -> Self {
+impl From<LevelLabels> for LabelConfig {
+    fn from(labels: LevelLabels) -> Self {
         Self {
-            error: labels.error.to_owned(),
-            warn: labels.warn.to_owned(),
-            info: labels.info.to_owned(),
-            debug: labels.debug.to_owned(),
-            trace: labels.trace.to_owned(),
+            error: labels.error.into(),
+            warn: labels.warn.into(),
+            info: labels.info.into(),
+            debug: labels.debug.into(),
+            trace: labels.trace.into(),
+            #[cfg(feature = "serde")]
             alignment: None,
-            aligned: None,
         }
     }
 }
 
 #[cfg(feature = "serde")]
-impl<'a> From<&'a SerdeLabels> for LabelView<'a> {
-    fn from(labels: &'a SerdeLabels) -> Self {
-        Self {
-            error: &labels.error,
-            warn: &labels.warn,
-            info: &labels.info,
-            debug: &labels.debug,
-            trace: &labels.trace,
-        }
-    }
-}
-
-#[cfg(feature = "serde")]
-#[derive(Clone, Debug)]
-struct AlignedLabels {
-    error: String,
-    warn: String,
-    info: String,
-    debug: String,
-    trace: String,
-}
-
-#[cfg(feature = "serde")]
-impl SerdeLabels {
-    fn align(&mut self) {
-        let Some(alignment) = self.alignment else {
-            return;
-        };
+impl LabelConfig {
+    fn aligned(&self) -> Option<Self> {
+        let alignment = self.alignment?;
         let labels = [
-            self.error.trim_ascii(),
-            self.warn.trim_ascii(),
-            self.info.trim_ascii(),
-            self.debug.trim_ascii(),
-            self.trace.trim_ascii(),
-        ];
-        let width = labels
-            .iter()
-            .map(|label| UnicodeWidthStr::width(*label))
-            .max()
-            .unwrap_or(0);
-        self.aligned = Some(AlignedLabels {
-            error: aligned_label(labels[0], width, alignment),
-            warn: aligned_label(labels[1], width, alignment),
-            info: aligned_label(labels[2], width, alignment),
-            debug: aligned_label(labels[3], width, alignment),
-            trace: aligned_label(labels[4], width, alignment),
+            &self.error,
+            &self.warn,
+            &self.info,
+            &self.debug,
+            &self.trace,
+        ]
+        .map(|label| label.trim_ascii());
+        let width = labels.iter().map(|label| label.width()).max().unwrap_or(0);
+        let [error, warn, info, debug, trace] = labels.map(|label| {
+            let padding = " ".repeat(width.saturating_sub(label.width()));
+            match alignment {
+                LevelAlignment::Left => format!("{label}{padding}"),
+                LevelAlignment::Right => format!("{padding}{label}"),
+            }
+            .into()
         });
+        Some(Self {
+            error,
+            warn,
+            info,
+            debug,
+            trace,
+            alignment: None,
+        })
     }
 }
 
 #[cfg(feature = "serde")]
-fn aligned_label(label: &str, width: usize, alignment: LevelAlignment) -> String {
-    let padding = width.saturating_sub(UnicodeWidthStr::width(label));
-    let spaces = " ".repeat(padding);
-    let mut aligned = String::with_capacity(label.len() + padding);
-    match alignment {
-        LevelAlignment::Left => {
-            aligned.push_str(label);
-            aligned.push_str(&spaces);
-        }
-        LevelAlignment::Right => {
-            aligned.push_str(&spaces);
-            aligned.push_str(label);
-        }
-    }
-    aligned
+#[derive(serde::Deserialize)]
+struct FormatterFields {
+    time_format: Option<String>,
+    path_width: Option<usize>,
+    show_path: Option<bool>,
+    show_spans: Option<bool>,
+    color_depth: Option<ColorDepth>,
+    style: Option<StyleConfig>,
 }
 
 #[cfg(feature = "serde")]
-impl serde::Serialize for Formatter {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        use serde::ser::SerializeStruct;
-
-        let mut state = serializer.serialize_struct("Formatter", 6)?;
-        state.serialize_field("time_format", &self.time_format)?;
-        state.serialize_field("path_width", &self.path_width)?;
-        state.serialize_field("show_path", &self.show_path)?;
-        state.serialize_field("show_spans", &self.show_spans)?;
-        state.serialize_field("color_depth", &self.color_depth)?;
-        if let Some(style) = &self.serde_style {
-            state.serialize_field("style", style)?;
-        } else {
-            state.serialize_field("style", &self.style)?;
-        }
-        state.end()
-    }
-}
-
-#[cfg(feature = "serde")]
-impl<'de> serde::Deserialize<'de> for Formatter {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        #[derive(serde::Deserialize)]
-        struct Fields {
-            time_format: Option<String>,
-            path_width: Option<usize>,
-            show_path: Option<bool>,
-            show_spans: Option<bool>,
-            color_depth: Option<ColorDepth>,
-            style: Option<SerdeStyle>,
-        }
-
-        let fields = Fields::deserialize(deserializer)?;
+impl From<FormatterFields> for Formatter {
+    fn from(fields: FormatterFields) -> Self {
         let mut formatter = Self::new();
         if let Some(time_format) = fields.time_format {
-            formatter.time_items = StrftimeItems::new(&time_format)
-                .map(Item::to_owned)
-                .collect();
-            formatter.time_format = Some(time_format);
+            formatter = formatter.with_time_format(time_format);
         }
-        if let Some(path_width) = fields.path_width {
-            formatter.path_width = path_width;
+        if let Some(style) = fields.style {
+            formatter.aligned_labels = style.labels.aligned();
+            formatter.style = style;
         }
-        if let Some(show_path) = fields.show_path {
-            formatter.show_path = show_path;
-        }
-        if let Some(show_spans) = fields.show_spans {
-            formatter.show_spans = show_spans;
-        }
-        if let Some(mut style) = fields.style {
-            style.labels.align();
-            formatter.style.theme = style.theme;
-            formatter.serde_style = Some(style);
-            formatter.update_colors();
-        }
-        if let Some(color_depth) = fields.color_depth {
-            formatter.color_depth = color_depth;
-            formatter.update_colors();
-        }
-        Ok(formatter)
+        formatter.path_width = fields.path_width.unwrap_or(formatter.path_width);
+        formatter.show_path = fields.show_path.unwrap_or(formatter.show_path);
+        formatter.show_spans = fields.show_spans.unwrap_or(formatter.show_spans);
+        let color_depth = fields.color_depth.unwrap_or(formatter.color_depth);
+        formatter.with_color_depth(color_depth)
     }
 }
 
@@ -498,31 +374,11 @@ where
         mut writer: Writer<'_>,
         event: &Event<'_>,
     ) -> fmt::Result {
+        let icons = &self.style.icons;
         #[cfg(feature = "serde")]
-        let icons = self.serde_style.as_ref().map_or_else(
-            || IconView::from(&self.style.icons),
-            |style| IconView::from(&style.icons),
-        );
+        let labels = self.aligned_labels.as_ref().unwrap_or(&self.style.labels);
         #[cfg(not(feature = "serde"))]
-        let icons = IconView::from(&self.style.icons);
-        #[cfg(feature = "serde")]
-        let labels = self.serde_style.as_ref().map_or_else(
-            || LabelView::from(&self.style.labels),
-            |style| {
-                style.labels.aligned.as_ref().map_or_else(
-                    || LabelView::from(&style.labels),
-                    |aligned| LabelView {
-                        error: &aligned.error,
-                        warn: &aligned.warn,
-                        info: &aligned.info,
-                        debug: &aligned.debug,
-                        trace: &aligned.trace,
-                    },
-                )
-            },
-        );
-        #[cfg(not(feature = "serde"))]
-        let labels = LabelView::from(&self.style.labels);
+        let labels = &self.style.labels;
         let [
             accent,
             text,
@@ -546,11 +402,11 @@ where
         let icon_space = if nerd { " " } else { "" };
 
         let (level_color, bg, level_label) = match *event.metadata().level() {
-            Level::ERROR => (error, error_bg, labels.error),
-            Level::WARN => (warn, warn_bg, labels.warn),
-            Level::INFO => (info, info_bg, labels.info),
-            Level::DEBUG => (debug, debug_bg, labels.debug),
-            Level::TRACE => (trace, trace_bg, labels.trace),
+            Level::ERROR => (error, error_bg, &*labels.error),
+            Level::WARN => (warn, warn_bg, &*labels.warn),
+            Level::INFO => (info, info_bg, &*labels.info),
+            Level::DEBUG => (debug, debug_bg, &*labels.debug),
+            Level::TRACE => (trace, trace_bg, &*labels.trace),
         };
         let [accent, text, secondary] = [accent, text, secondary].map(|color| {
             if ansi {
@@ -599,7 +455,7 @@ where
                 "{}{}{}{}{}  ",
                 owo_colors::Style::new()
                     .color(time_bg)
-                    .style(icons.time_bracket_open),
+                    .style(&icons.time_bracket_open),
                 owo_colors::Style::new()
                     .on_color(time_bg)
                     .color(owo_colors::AnsiColors::BrightWhite)
@@ -607,20 +463,20 @@ where
                 owo_colors::Style::new()
                     .color(time_bg)
                     .on_color(bg)
-                    .style(icons.separator),
+                    .style(&icons.separator),
                 background.style(format_args!(" {level_icon} {level_label} ")),
                 owo_colors::Style::new()
                     .color(bg)
-                    .style(icons.time_bracket_close),
+                    .style(&icons.time_bracket_close),
             )?;
         } else {
             let (time_open, time_close, separator) = if nerd {
                 ("❬", "❭", "┊")
             } else {
                 (
-                    icons.time_bracket_open,
-                    icons.time_bracket_close,
-                    icons.separator,
+                    &*icons.time_bracket_open,
+                    &*icons.time_bracket_close,
+                    &*icons.separator,
                 )
             };
             write!(
@@ -629,9 +485,9 @@ where
                 accent.style(time_open),
                 text.style(timestamp),
                 accent_dimmed.style(separator),
-                level_outline.style(icons.bracket_open),
+                level_outline.style(&icons.bracket_open),
                 background.style(format_args!("{level_icon}{icon_space}{level_label}")),
-                level_outline.style(icons.bracket_close),
+                level_outline.style(&icons.bracket_close),
                 accent.style(time_close),
             )?;
         }
@@ -643,17 +499,14 @@ where
             let max_width = self.path_width;
             let source = event.metadata().file().unwrap_or("?");
 
-            let mut tail = None;
             let mut rest = source;
-            while let Some(index) = rest.find(['/', '\\']) {
-                let (component, remainder) = (&rest[..index], &rest[index + 1..]);
-                if component == "src" {
-                    tail = Some(remainder);
-                    break;
+            let tail = loop {
+                match rest.split_once(['/', '\\']) {
+                    Some(("src", tail)) if !tail.is_empty() => break tail,
+                    Some((_, remainder)) => rest = remainder,
+                    None => break source,
                 }
-                rest = remainder;
-            }
-            let tail = tail.filter(|tail| !tail.is_empty()).unwrap_or(source);
+            };
 
             let mut full = CompactString::with_capacity(tail.len() + 5);
             full.extend(tail.chars().map(|c| if c == '\\' { '/' } else { c }));
@@ -698,7 +551,7 @@ where
                         .saturating_sub(UnicodeWidthStr::width(path_text) + usize::from(ellipsis))
                 ))
             )?;
-            write!(writer, " {} ", secondary.style(icons.arrow))?;
+            write!(writer, " {} ", secondary.style(&icons.arrow))?;
         }
 
         let mut visitor = EventVisitor::default();
@@ -758,7 +611,7 @@ where
                         write!(
                             writer,
                             "{frame_space}{} ",
-                            accent_dimmed.style(icons.span_join)
+                            accent_dimmed.style(&icons.span_join)
                         )?;
                     }
                 }

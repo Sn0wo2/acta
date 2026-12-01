@@ -6,25 +6,14 @@ use tracing_subscriber::fmt::MakeWriter;
 use wasm_bindgen::JsValue;
 use wasm_bindgen::prelude::*;
 
-use super::Stream;
-
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_namespace = console, js_name = log, variadic)]
-    fn console_log(args: &[JsValue]);
+    pub(crate) fn console_log(args: &[JsValue]);
     #[wasm_bindgen(js_namespace = console, js_name = error, variadic)]
-    fn console_error(args: &[JsValue]);
+    pub(crate) fn console_error(args: &[JsValue]);
     #[wasm_bindgen(js_namespace = ["globalThis"], js_name = hasOwnProperty)]
     fn global_has_own(key: &str) -> bool;
-}
-
-impl Stream {
-    fn send(self, args: &[JsValue]) {
-        match self {
-            Self::Out => console_log(args),
-            Self::Err => console_error(args),
-        }
-    }
 }
 
 const BOLD: u8 = 1;
@@ -34,7 +23,7 @@ const UNDERLINE: u8 = 8;
 const STRIKE: u8 = 16;
 
 #[derive(Default)]
-struct ANSI2CSS {
+struct Ansi2Css {
     segments: Vec<(String, String)>,
     text: String,
     fg: Option<(u8, u8, u8)>,
@@ -42,7 +31,7 @@ struct ANSI2CSS {
     effects: u8,
 }
 
-impl ANSI2CSS {
+impl Ansi2Css {
     fn flush(&mut self) {
         if self.text.is_empty() {
             return;
@@ -54,26 +43,22 @@ impl ANSI2CSS {
         if let Some((r, g, b)) = self.bg {
             let _ = write!(css, "background-color:rgb({r},{g},{b});");
         }
-        if self.effects & BOLD != 0 {
-            css.push_str("font-weight:bold;");
-        }
-        if self.effects & ITALIC != 0 {
-            css.push_str("font-style:italic;");
-        }
-        if self.effects & UNDERLINE != 0 {
-            css.push_str("text-decoration:underline;");
-        }
-        if self.effects & STRIKE != 0 {
-            css.push_str("text-decoration:line-through;");
-        }
-        if self.effects & DIM != 0 {
-            css.push_str("opacity:0.7;");
+        for (effect, rule) in [
+            (BOLD, "font-weight:bold;"),
+            (ITALIC, "font-style:italic;"),
+            (UNDERLINE, "text-decoration:underline;"),
+            (STRIKE, "text-decoration:line-through;"),
+            (DIM, "opacity:0.7;"),
+        ] {
+            if self.effects & effect != 0 {
+                css.push_str(rule);
+            }
         }
         self.segments.push((css, std::mem::take(&mut self.text)));
     }
 }
 
-impl Perform for ANSI2CSS {
+impl Perform for Ansi2Css {
     fn print(&mut self, c: char) {
         self.text.push(c);
     }
@@ -141,15 +126,15 @@ impl Perform for ANSI2CSS {
 }
 
 pub(crate) struct WasmWriter {
-    target: Stream,
+    send: fn(&[JsValue]),
     css: bool,
     buf: Vec<u8>,
 }
 
 impl WasmWriter {
-    pub(crate) fn new(stream: Stream) -> Self {
+    pub(crate) fn new(send: fn(&[JsValue])) -> Self {
         Self {
-            target: stream,
+            send,
             css: global_has_own("window"),
             buf: Vec::new(),
         }
@@ -164,43 +149,32 @@ impl WasmWriter {
         }
         let data = std::mem::take(&mut self.buf);
         let msg = String::from_utf8_lossy(&data);
-        if self.css {
-            let mut conv = ANSI2CSS {
-                text: String::with_capacity(msg.len()),
-                ..Default::default()
-            };
-            let mut parser = anstyle_parse::Parser::<anstyle_parse::Utf8Parser>::new();
-            for byte in msg.as_bytes() {
-                parser.advance(&mut conv, *byte);
-            }
-            conv.flush();
-
-            if conv.segments.iter().all(|(css, _)| css.is_empty()) {
-                self.target.send(&[JsValue::from_str(
-                    &conv
-                        .segments
-                        .into_iter()
-                        .map(|(_, text)| text)
-                        .collect::<String>(),
-                )]);
-            } else {
-                let mut fmt = String::with_capacity(msg.len());
-                for (_, text) in &conv.segments {
-                    fmt.push_str("%c");
-                    fmt.push_str(text);
-                }
-                let mut args = Vec::with_capacity(conv.segments.len() + 1);
-                args.push(JsValue::from_str(&fmt));
-                args.extend(
-                    conv.segments
-                        .into_iter()
-                        .map(|(css, _)| JsValue::from_str(&css)),
-                );
-                self.target.send(&args);
-            }
-        } else {
-            self.target.send(&[JsValue::from_str(&msg)]);
+        if !self.css {
+            return (self.send)(&[JsValue::from_str(&msg)]);
         }
+        let mut conv = Ansi2Css {
+            text: String::with_capacity(msg.len()),
+            ..Default::default()
+        };
+        let mut parser = anstyle_parse::Parser::<anstyle_parse::Utf8Parser>::new();
+        for byte in msg.as_bytes() {
+            parser.advance(&mut conv, *byte);
+        }
+        conv.flush();
+
+        if conv.segments.iter().all(|(css, _)| css.is_empty()) {
+            let text: String = conv.segments.into_iter().map(|(_, text)| text).collect();
+            return (self.send)(&[JsValue::from_str(&text)]);
+        }
+        let mut fmt = String::with_capacity(msg.len());
+        for (_, text) in &conv.segments {
+            fmt.push_str("%c");
+            fmt.push_str(text);
+        }
+        let mut args = Vec::with_capacity(conv.segments.len() + 1);
+        args.push(JsValue::from_str(&fmt));
+        args.extend(conv.segments.iter().map(|(css, _)| JsValue::from_str(css)));
+        (self.send)(&args);
     }
 }
 
@@ -209,7 +183,7 @@ impl MakeWriter<'_> for WasmWriter {
 
     fn make_writer(&self) -> Self {
         Self {
-            target: self.target,
+            send: self.send,
             css: self.css,
             buf: Vec::new(),
         }

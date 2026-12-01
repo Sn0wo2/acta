@@ -1,24 +1,21 @@
-#![deny(unsafe_code)]
-
-#[cfg(target_arch = "wasm32")]
+use acta::abi;
 use wasm_bindgen::prelude::*;
 
-#[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
+#[derive(Debug)]
 pub struct Logger {
-    inner: Option<acta_abi::Logger>,
+    inner: Option<abi::Logger>,
 }
 
-#[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
 impl Logger {
     #[wasm_bindgen(constructor)]
-    pub fn new(config_json: &str, capacity: u32) -> Result<Logger, JsValue> {
-        acta_abi::Logger::from_config_json(config_json, capacity as usize)
+    pub fn new(config_json: &str, capacity: u32) -> Result<Self, JsValue> {
+        abi::Logger::from_config_json(config_json, capacity as usize)
             .map(|logger| Self {
                 inner: Some(logger),
             })
-            .map_err(js_error)
+            .map_err(|error| JsValue::from_str(&error.to_string()))
     }
 
     pub fn log(&self, level: u32, message: &str) -> Result<(), JsValue> {
@@ -60,35 +57,26 @@ impl Logger {
     pub fn close(&mut self) {
         self.inner.take();
     }
-}
 
-#[cfg(target_arch = "wasm32")]
-#[wasm_bindgen(js_name = abiVersion)]
-pub fn abi_version() -> u32 {
-    acta_abi::ABI_VERSION
-}
-
-#[cfg(target_arch = "wasm32")]
-#[wasm_bindgen]
-pub fn version() -> String {
-    acta_abi::VERSION.to_owned()
-}
-
-#[cfg(target_arch = "wasm32")]
-impl Logger {
     fn with<T>(
         &self,
-        operation: impl FnOnce(&acta_abi::Logger) -> acta_abi::Result<T>,
+        operation: impl FnOnce(&abi::Logger) -> abi::Result<T>,
     ) -> Result<T, JsValue> {
         let logger = self
             .inner
             .as_ref()
             .ok_or_else(|| JsValue::from_str("Logger is closed"))?;
-        operation(logger).map_err(js_error)
+        operation(logger).map_err(|error| JsValue::from_str(&error.to_string()))
     }
 }
 
-#[cfg(target_arch = "wasm32")]
-fn js_error(error: acta_abi::Error) -> JsValue {
-    JsValue::from_str(&error.to_string())
+#[wasm_bindgen(js_name = abiVersion)]
+#[allow(clippy::missing_const_for_fn)]
+pub fn abi_version() -> u32 {
+    abi::ABI_VERSION
+}
+
+#[wasm_bindgen]
+pub fn version() -> String {
+    abi::VERSION.to_owned()
 }

@@ -1,15 +1,16 @@
-#![allow(clippy::print_stdout, clippy::print_stderr, clippy::unwrap_used)]
-use std::sync::LazyLock;
-
+#![allow(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    clippy::unwrap_used,
+    clippy::use_debug
+)]
 use acta::{
     ColorDepth, Config, Format, Formatter, Icons, JsonOptions, LevelLabels, PrettyOptions, Style,
     Theme, Writer, WriterTarget, init,
 };
-use smallvec::{SmallVec, smallvec};
 use tracing::Level;
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::Registry;
-use tracing_subscriber::fmt::format::FmtSpan;
 use tracing_subscriber::fmt::writer::BoxMakeWriter;
 use tracing_subscriber::prelude::*;
 
@@ -39,16 +40,10 @@ macro_rules! log {
     (fail, $msg:expr) => {
         println!("[X] {}", $msg)
     };
-    (pad, $msg:expr) => {
-        println!("   · {}", $msg)
-    };
 }
 
 fn run_with(format: Format, target: WriterTarget, color_depth: ColorDepth, f: impl FnOnce()) {
     let base = tracing_subscriber::fmt::Layer::default()
-        .with_thread_ids(false)
-        .with_thread_names(false)
-        .with_span_events(FmtSpan::NONE)
         .with_writer(match target {
             WriterTarget::Stderr => BoxMakeWriter::new(std::io::stderr),
             _ => BoxMakeWriter::new(std::io::stdout),
@@ -94,29 +89,25 @@ fn emit_all_levels() {
     tracing::trace!(state = "idle", "trace: idle");
 }
 
-static ICONS: LazyLock<SmallVec<[(&str, Icons); 3]>> = LazyLock::new(|| {
-    smallvec![
-        ("unicode", Icons::UNICODE),
-        (
-            "no-icons",
-            Icons::custom("no-icons", "", "", "", "", "", "", "")
-        ),
-        ("nerd", Icons::NERD),
-    ]
-});
+const ICONS: [(&str, Icons); 3] = [
+    ("unicode", Icons::UNICODE),
+    (
+        "no-icons",
+        Icons::custom("no-icons", "", "", "", "", "", "", ""),
+    ),
+    ("nerd", Icons::NERD),
+];
 
-static THEMES: LazyLock<SmallVec<[(&str, Theme); 8]>> = LazyLock::new(|| {
-    smallvec![
-        ("acta", Theme::acta()),
-        ("monokai", Theme::monokai()),
-        ("dracula", Theme::dracula()),
-        ("nord", Theme::nord()),
-        ("catppuccin_mocha", Theme::catppuccin_mocha()),
-        ("gruvbox", Theme::gruvbox()),
-        ("one_dark", Theme::one_dark()),
-        ("tokyo_night", Theme::tokyo_night()),
-    ]
-});
+const THEMES: [(&str, Theme); 8] = [
+    ("acta", Theme::acta()),
+    ("monokai", Theme::monokai()),
+    ("dracula", Theme::dracula()),
+    ("nord", Theme::nord()),
+    ("catppuccin_mocha", Theme::catppuccin_mocha()),
+    ("gruvbox", Theme::gruvbox()),
+    ("one_dark", Theme::one_dark()),
+    ("tokyo_night", Theme::tokyo_night()),
+];
 
 fn main() {
     section("FORMAT × ICON");
@@ -133,9 +124,9 @@ fn main() {
         ("json", Format::Json(JsonOptions::default())),
     ];
     for (fmt_name, format) in formats {
-        for (icon_name, icons) in &*ICONS {
+        for (icon_name, icons) in ICONS {
             let style = Style {
-                icons: *icons,
+                icons,
                 ..Default::default()
             };
             let format = match format {
@@ -154,7 +145,7 @@ fn main() {
 
     section("THEMES");
     log!(sub, "Palette overview");
-    for (name, t) in &*THEMES {
+    for (name, t) in THEMES {
         println!(
             "    {name:<22} accent={:?}  secondary={:?}  text={:?}",
             t.accent, t.secondary, t.text
@@ -162,15 +153,15 @@ fn main() {
     }
 
     log!(sub, "Live preview per theme");
-    for (name, theme) in &*THEMES {
-        for (icon_name, icons) in &*ICONS {
+    for (name, theme) in THEMES {
+        for (icon_name, icons) in ICONS {
             println!("  [{name} / {icon_name}]");
             run_with(
                 Format::Compact(
                     Formatter::new()
                         .with_style(Style {
-                            theme: *theme,
-                            icons: *icons,
+                            theme,
+                            icons,
                             ..Default::default()
                         })
                         .with_show_path(false)
@@ -184,7 +175,7 @@ fn main() {
     }
 
     section("ALL LEVELS");
-    for (icon_name, icons) in &*ICONS {
+    for (icon_name, icons) in ICONS {
         for depth in [
             ColorDepth::TrueColor,
             ColorDepth::Ansi256,
@@ -196,7 +187,7 @@ fn main() {
                 Format::Compact(
                     Formatter::new()
                         .with_style(Style {
-                            icons: *icons,
+                            icons,
                             theme: Theme::one_dark(),
                             ..Default::default()
                         })
@@ -296,11 +287,11 @@ fn main() {
     }
 
     section("SPANS");
-    for (icon_name, icons) in &*ICONS {
+    for (icon_name, icons) in ICONS {
         log!(sub, icon_name);
         run_with(
             Format::Compact(Formatter::new().with_style(Style {
-                icons: *icons,
+                icons,
                 ..Default::default()
             })),
             WriterTarget::Stdout,

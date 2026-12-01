@@ -14,6 +14,7 @@ pub const STATUS_LOGGER_ERROR: i32 = 3;
 pub const STATUS_INTERNAL_ERROR: i32 = 4;
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub struct Error {
     pub status: i32,
     pub message: String,
@@ -37,35 +38,42 @@ impl std::fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
+impl From<crate::ActaError> for Error {
+    fn from(error: crate::ActaError) -> Self {
+        Self::new(STATUS_LOGGER_ERROR, error.to_string())
+    }
+}
+
 pub type Result<T> = std::result::Result<T, Error>;
-
-fn invalid_argument(message: impl Into<String>) -> Error {
-    Error::new(STATUS_INVALID_ARGUMENT, message)
-}
-
-fn logger_error(message: impl Into<String>) -> Error {
-    Error::new(STATUS_LOGGER_ERROR, message)
-}
 
 #[derive(Debug)]
 pub struct Logger {
-    logger: acta::Logger,
-    output: acta::BufferedWriter,
+    logger: crate::Logger,
+    output: crate::BufferedWriter,
 }
 
 impl Logger {
     pub fn from_config_json(config_json: &str, capacity: usize) -> Result<Self> {
-        let config: Value = serde_json::from_str(config_json)
-            .map_err(|error| invalid_argument(format!("invalid config JSON: {error}")))?;
-        Self::from_config_value(config, capacity)
+        let output = crate::BufferedWriter::new(capacity);
+        let config =
+            crate::Config::from_json_with_writer(config_json, output.clone()).map_err(|error| {
+                if error.is_data() {
+                    Error::new(STATUS_LOGGER_ERROR, format!("invalid config: {error}"))
+                } else {
+                    Error::new(
+                        STATUS_INVALID_ARGUMENT,
+                        format!("invalid config JSON: {error}"),
+                    )
+                }
+            })?;
+        Ok(Self {
+            logger: crate::Logger::new(config)?,
+            output,
+        })
     }
 
     pub fn from_config_value(config: Value, capacity: usize) -> Result<Self> {
-        let output = acta::BufferedWriter::new(capacity);
-        let config = acta::Config::from_json_with_writer(&config.to_string(), output.clone())
-            .map_err(|error| logger_error(format!("invalid config: {error}")))?;
-        let logger = acta::Logger::new(config).map_err(|error| logger_error(error.to_string()))?;
-        Ok(Self { logger, output })
+        Self::from_config_json(&config.to_string(), capacity)
     }
 
     pub fn log(&self, level: u32, message: &str) -> Result<()> {
@@ -75,7 +83,12 @@ impl Logger {
             2 => Level::INFO,
             3 => Level::DEBUG,
             4 => Level::TRACE,
-            other => return Err(invalid_argument(format!("invalid log level: {other}"))),
+            other => {
+                return Err(Error::new(
+                    STATUS_INVALID_ARGUMENT,
+                    format!("invalid log level: {other}"),
+                ));
+            }
         };
         self.logger.log(level, message);
         Ok(())
@@ -89,10 +102,8 @@ impl Logger {
         self.event(&parse_value(event, "event")?)
     }
 
-    pub fn event(&self, event: &acta::Event) -> Result<()> {
-        self.logger
-            .event(event)
-            .map_err(|error| logger_error(error.to_string()))
+    pub fn event(&self, event: &crate::Event) -> Result<()> {
+        Ok(self.logger.event(event)?)
     }
 
     pub fn create_span_json(&self, event_json: &str) -> Result<u32> {
@@ -103,10 +114,8 @@ impl Logger {
         self.create_span(&parse_value(event, "span event")?)
     }
 
-    pub fn create_span(&self, event: &acta::Event) -> Result<u32> {
-        self.logger
-            .create_span(event)
-            .map_err(|error| logger_error(error.to_string()))
+    pub fn create_span(&self, event: &crate::Event) -> Result<u32> {
+        Ok(self.logger.create_span(event)?)
     }
 
     pub fn record_span_json(&self, id: u32, fields_json: &str) -> Result<()> {
@@ -117,20 +126,16 @@ impl Logger {
     pub fn record_span_value(&self, id: u32, fields: Value) -> Result<()> {
         let fields = fields
             .as_object()
-            .ok_or_else(|| invalid_argument("span fields must be an object"))?;
+            .ok_or_else(|| Error::new(STATUS_INVALID_ARGUMENT, "span fields must be an object"))?;
         self.record_span(id, fields)
     }
 
     pub fn record_span(&self, id: u32, fields: &serde_json::Map<String, Value>) -> Result<()> {
-        self.logger
-            .record_span(id, fields)
-            .map_err(|error| logger_error(error.to_string()))
+        Ok(self.logger.record_span(id, fields)?)
     }
 
     pub fn close_span(&self, id: u32) -> Result<()> {
-        self.logger
-            .close_span(id)
-            .map_err(|error| logger_error(error.to_string()))
+        Ok(self.logger.close_span(id)?)
     }
 
     pub fn drain(&self, max_bytes: usize) -> Vec<u8> {
@@ -144,18 +149,19 @@ impl Logger {
     pub fn set_filter(&self, filter: &str) -> Result<()> {
         let filter = filter
             .parse::<tracing_subscriber::EnvFilter>()
-            .map_err(|error| invalid_argument(format!("invalid filter: {error}")))?;
-        self.logger
-            .set_filter(filter)
-            .map_err(|error| logger_error(error.to_string()))
+            .map_err(|error| {
+                Error::new(STATUS_INVALID_ARGUMENT, format!("invalid filter: {error}"))
+            })?;
+        Ok(self.logger.set_filter(filter)?)
     }
 }
 
 fn parse<T: DeserializeOwned>(json: &str, what: &str) -> Result<T> {
-    serde_json::from_str(json).map_err(|error| invalid_argument(format!("invalid {what}: {error}")))
+    serde_json::from_str(json)
+        .map_err(|error| Error::new(STATUS_INVALID_ARGUMENT, format!("invalid {what}: {error}")))
 }
 
 fn parse_value<T: DeserializeOwned>(value: Value, what: &str) -> Result<T> {
     serde_json::from_value(value)
-        .map_err(|error| invalid_argument(format!("invalid {what}: {error}")))
+        .map_err(|error| Error::new(STATUS_INVALID_ARGUMENT, format!("invalid {what}: {error}")))
 }

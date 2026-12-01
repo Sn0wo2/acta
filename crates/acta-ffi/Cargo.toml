@@ -1,18 +1,24 @@
 [package]
 name = "acta-ffi"
+description = "C and WebAssembly bindings for acta"
 version.workspace = true
+edition.workspace = true
 rust-version.workspace = true
-edition = "2024"
-description = "C foreign function interface for acta"
-repository = "https://github.com/Sn0wo2/acta"
-license = "Apache-2.0"
+license.workspace = true
+repository.workspace = true
 
 [lib]
 crate-type = ["cdylib", "staticlib"]
 
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+acta = { workspace = true, features = ["serde", "file", "compress", "async", "nerd"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+acta = { workspace = true, features = ["serde", "wasm-console", "nerd"] }
+wasm-bindgen.workspace = true
+
 [build-dependencies]
 cbindgen = "0.29"
 
-[dependencies]
-acta = { workspace = true, features = ["serde", "file", "compress", "async", "nerd"] }
-acta-abi = { workspace = true }
+[lints]
+workspace = true

@@ -8,7 +8,7 @@ use tracing_subscriber::registry::LookupSpan;
 #[derive(Debug, Clone)]
 pub(crate) struct Stacktrace<F> {
     pub(crate) inner: F,
-    pub(crate) levels: u8,
+    pub(crate) levels: Vec<Level>,
     pub(crate) flatten_event: Option<bool>,
 }
 
@@ -24,17 +24,7 @@ where
         mut writer: Writer<'_>,
         event: &Event<'_>,
     ) -> fmt::Result {
-        if self.levels == 0
-            || self.levels
-                & match *event.metadata().level() {
-                    Level::ERROR => 1,
-                    Level::WARN => 2,
-                    Level::INFO => 4,
-                    Level::DEBUG => 8,
-                    Level::TRACE => 16,
-                }
-                == 0
-        {
+        if !self.levels.contains(event.metadata().level()) {
             return self.inner.format_event(ctx, writer, event);
         }
 

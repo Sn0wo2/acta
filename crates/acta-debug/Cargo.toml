@@ -1,27 +1,16 @@
 [package]
 name = "acta-debug"
-version.workspace = true
-rust-version.workspace = true
-edition = "2024"
 description = "Debug suite and demo binary for acta"
-repository = "https://github.com/Sn0wo2/acta"
-license = "Apache-2.0"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 
 [dependencies]
-acta = { workspace = true, features = [
-    "async",
-    "file",
-    "compress",
-    "serde",
-    "nerd",
-] }
-smallvec = "1.16.4"
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = [
-    "env-filter",
-    "fmt",
-    "json",
-    "registry",
-    "ansi",
-    "std",
-] }
+acta = { workspace = true, features = ["async", "file", "compress", "serde", "nerd"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

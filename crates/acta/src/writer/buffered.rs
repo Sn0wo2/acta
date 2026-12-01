@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use tracing_subscriber::fmt::MakeWriter;
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 struct State {
     events: VecDeque<Vec<u8>>,
     front_offset: usize,
@@ -30,12 +30,7 @@ impl BufferedWriter {
     #[must_use]
     pub fn new(capacity: usize) -> Self {
         Self {
-            state: Arc::new(Mutex::new(State {
-                events: VecDeque::new(),
-                front_offset: 0,
-                queued_bytes: 0,
-                dropped: 0,
-            })),
+            state: Arc::default(),
             capacity,
         }
     }

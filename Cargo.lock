@@ -6,7 +6,6 @@ version = 4
 name = "acta"
 version = "0.8.5"
 dependencies = [
- "acta-build",
  "ansi_colours",
  "anstyle-lossy",
  "anstyle-parse",
@@ -20,24 +19,12 @@ dependencies = [
  "smallvec",
  "supports-color",
  "thiserror",
- "tokio",
  "tracing",
  "tracing-appender",
  "tracing-log",
  "tracing-subscriber",
  "unicode-width",
  "wasm-bindgen",
-]
-
-[[package]]
-name = "acta-abi"
-version = "0.8.5"
-dependencies = [
- "acta",
- "serde",
- "serde_json",
- "tracing",
- "tracing-subscriber",
 ]
 
 [[package]]
@@ -52,7 +39,6 @@ name = "acta-debug"
 version = "0.8.5"
 dependencies = [
  "acta",
- "smallvec",
  "tracing",
  "tracing-subscriber",
 ]
@@ -62,8 +48,8 @@ name = "acta-ffi"
 version = "0.8.5"
 dependencies = [
  "acta",
- "acta-abi",
  "cbindgen",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -71,20 +57,10 @@ name = "acta-napi"
 version = "0.8.5"
 dependencies = [
  "acta",
- "acta-abi",
  "napi",
  "napi-build",
  "napi-derive",
  "serde_json",
-]
-
-[[package]]
-name = "acta-wasm"
-version = "0.8.5"
-dependencies = [
- "acta",
- "acta-abi",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -204,12 +180,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797"
 
 [[package]]
-name = "bytes"
-version = "1.12.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04"
-
-[[package]]
 name = "castaway"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -308,7 +278,6 @@ dependencies = [
  "castaway",
  "cfg-if",
  "itoa",
- "serde",
  "static_assertions",
  "zmij",
 ]
@@ -592,9 +561,9 @@ dependencies = [
 
 [[package]]
 name = "napi-build"
-version = "2.6.0"
+version = "2.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b899b545d3aa6dca985939059f258c5488d34e4ecf39c274e20009748f4b846d"
+checksum = "adb4c45ca811160461dba7eccc68b66702ddb5c9f30afb16007caac3c0eb6e2a"
 
 [[package]]
 name = "napi-derive"
@@ -678,9 +647,9 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "owo-colors"
-version = "4.4.0"
+version = "4.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "13c45bb4a6ae1280ec0803b1ef9d3455eb50f01efbbe1447ab020f1d54fba9d8"
+checksum = "87951d615e539b79093477ecd12fd25e8870d41a7f842dfb76bbda747f971117"
 
 [[package]]
 name = "pin-project-lite"
@@ -997,16 +966,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tokio"
-version = "1.54.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3"
-dependencies = [
- "bytes",
- "pin-project-lite",
-]
-
-[[package]]
 name = "toml"
 version = "0.9.12+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1164,9 +1123,9 @@ checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
 
 [[package]]
 name = "walkdir"
-version = "2.5.0"
+version = "2.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "29790946404f91d9c5d06f9874efddea1dc06c5efe94541a7d6863108e3a5e4b"
+checksum = "b42e295b7452c4604982280d8586001fcad9b8b201cac67bca9771e7a7475403"
 dependencies = [
  "same-file",
  "winapi-util",
