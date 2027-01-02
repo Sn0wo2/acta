@@ -8,7 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-walkdir = "2.5.1"
+walkdir = "3.0.0"
 
 [lints]
 workspace = true
