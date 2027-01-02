@@ -29,7 +29,7 @@ serde = { version = "1", features = ["derive"], optional = true }
 serde_json.workspace = true
 tracing.workspace = true
 tracing-log = "0.2"
-smallvec = "1"
+smallvec = "2"
 tracing-subscriber.workspace = true
 ansi_colours = "1.2"
 anstyle-lossy = "1.1"
